@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Stimulation Overload Clicker</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    :root {
+      --bg: #050814;
+      --bg-alt: #0b1022;
+      --accent: #5b8dff;
+      --accent-soft: rgba(91, 141, 255, 0.18);
+      --accent-strong: #9b6bff;
+      --accent-gold: #ffc857;
+      --text: #f5f7ff;
+      --text-soft: #b0b4d4;
+      --danger: #ff4c6a;
+      --good: #35e29a;
+      --border-subtle: rgba(255, 255, 255, 0.06);
+      --card-radius: 15px;
+      --transition-fast: 0.15s ease-out;
+      --shadow-soft: 0 18px 50px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+        "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #181c3a 0, #050814 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1.3fr);
+      gap: 18px;
+      width: min(1200px, 100%);
+      max-height: 900px;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        overflow-y: auto;
+      }
+      .app-shell {
+        grid-template-columns: 1fr;
+        max-height: none;
+      }
+    }
+
+    .card {
+      background: linear-gradient(145deg, #070b18, #0c1226);
+      border-radius: var(--card-radius);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-soft);
+      padding: 18px 20px 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at top left,
+        rgba(91, 141, 255, 0.16),
+        transparent 55%
+      );
+      opacity: 0.7;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .card-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 1.1rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+    }
+
+    .card-subtitle {
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      opacity: 0.85;
+      text-align: right;
+    }
+
+    /* MAIN PANEL */
+
+    .main-panel {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .top-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brain-points {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brain-points-main {
+      font-size: 1.7rem;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+    }
+
+    .brain-points-main span {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      -webkit-background-clip: text;
+      color: transparent;
+    }
+
+    .brain-points-label {
+      font-size: 0.8rem;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+    }
+
+    .top-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .badge-pill {
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background-color: rgba(9, 13, 32, 0.8);
+      color: var(--text-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(16px);
+    }
+
+    .badge-pill strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 6px rgba(91, 141, 255, 0.8);
+    }
+
+    .badge-dot.gold {
+      background: var(--accent-gold);
+      box-shadow: 0 0 6px rgba(255, 200, 87, 0.9);
+    }
+
+    .badge-dot.green {
+      background: var(--good);
+      box-shadow: 0 0 6px rgba(53, 226, 154, 0.9);
+    }
+
+    .progress-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 9px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top, #1b2140, #050814);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+      width: 0%;
+      transition: width 0.12s ease-out;
+      box-shadow: 0 0 12px rgba(91, 141, 255, 0.7);
+    }
+
+    .progress-track::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(
+        120deg,
+        rgba(255, 255, 255, 0.16) 0,
+        transparent 42%,
+        transparent 100%
+      );
+      mix-blend-mode: soft-light;
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .progress-label {
+      font-size: 0.76rem;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+    }
+
+    .progress-label strong {
+      color: var(--text);
+    }
+
+    .combo-label {
+      font-size: 0.86rem;
+      color: var(--accent-gold);
+      min-width: 70px;
+      text-align: right;
+    }
+
+    /* CLICK AREA */
+
+    .click-area-card {
+      padding: 14px 16px 16px;
+    }
+
+    .click-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.1fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .click-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .click-orb-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .click-orb {
+      position: relative;
+      border-radius: 50%;
+      width: min(270px, 75vw);
+      aspect-ratio: 1 / 1;
+      background: radial-gradient(circle at 30% 20%, #ffffff, #7ea1ff, #171a48);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8),
+        0 0 60px rgba(91, 141, 255, 0.9);
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--transition-fast),
+        box-shadow var(--transition-fast), filter var(--transition-fast);
+      overflow: visible;
+    }
+
+    .click-orb-inner {
+      position: relative;
+      border-radius: inherit;
+      width: 86%;
+      height: 86%;
+      background: radial-gradient(circle at 30% 20%, #ffffff, #9fb4ff, #191d50);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 30px rgba(255, 255, 255, 0.45),
+        0 0 35px rgba(91, 141, 255, 0.9);
+    }
+
+    .click-orb-ring {
+      position: absolute;
+      inset: 6%;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+    }
+
+    .click-orb-labels {
+      text-align: center;
+      text-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .click-orb-text-top {
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.85);
+      margin-bottom: 3px;
+    }
+
+    .click-orb-value {
+      font-size: 2.1rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+
+    .click-orb-value small {
+      font-size: 0.66em;
+      opacity: 0.8;
+      margin-left: 4px;
+    }
+
+    .click-orb-bottom {
+      font-size: 0.82rem;
+      color: rgba(255, 255, 255, 0.85);
+      margin-top: 2px;
+    }
+
+    .click-orb:active {
+      transform: scale(0.96);
+      filter: brightness(0.95);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9),
+        0 0 40px rgba(91, 141, 255, 1);
+    }
+
+    .click-orb.pulse {
+      animation: orbPulse 0.18s ease-out;
+    }
+
+    @keyframes orbPulse {
+      0% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.07);
+      }
+      100% {
+        transform: scale(1.0);
+      }
+    }
+
+    .click-particle {
+      position: absolute;
+      pointer-events: none;
+      font-size: 0.85rem;
+      color: var(--accent-gold);
+      text-shadow: 0 0 8px rgba(0, 0, 0, 0.9);
+      opacity: 0;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+    }
+
+    .click-particle.pop {
+      animation: particlePop 0.6s ease-out forwards;
+    }
+
+    @keyframes particlePop {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -30%) scale(0.7);
+      }
+      10% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -110%) scale(0.8);
+      }
+    }
+
+    .mini-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .mini-metric {
+      background: rgba(4, 7, 18, 0.85);
+      border-radius: 12px;
+      padding: 8px 9px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mini-metric-label {
+      font-size: 0.74rem;
+      color: var(--text-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .mini-metric-value {
+      font-size: 0.9rem;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .mini-metric-value span {
+      font-weight: 500;
+    }
+
+    .mini-metric-value small {
+      font-size: 0.75rem;
+      color: var(--text-soft);
+    }
+
+    .focus-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .focus-description {
+      font-size: 0.86rem;
+      color: var(--text-soft);
+      line-height: 1.3;
+    }
+
+    .focus-meta {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .focus-meta strong {
+      color: var(--accent-gold);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: radial-gradient(circle at top, #161c3a, #050814);
+      color: var(--text);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: transform 0.08s ease-out, box-shadow 0.08s ease-out,
+        border-color 0.12s ease-out, background 0.12s ease-out,
+        filter 0.08s ease-out;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn span {
+      font-weight: 500;
+    }
+
+    .btn:active {
+      transform: translateY(1px) scale(0.98);
+      box-shadow: none;
+      filter: brightness(0.96);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow: 0 12px 30px rgba(91, 141, 255, 0.7);
+    }
+
+    .btn-primary:disabled,
+    .btn-ghost:disabled,
+    .btn-quiet:disabled {
+      opacity: 0.45;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .btn-ghost {
+      background: rgba(9, 13, 32, 0.9);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    .btn-quiet {
+      background: transparent;
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--text-soft);
+      font-size: 0.8rem;
+    }
+
+    .btn-pill-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .focus-btn-badge {
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--accent-gold);
+    }
+
+    .btn-primary.focus-active {
+      box-shadow: 0 0 32px rgba(255, 200, 87, 0.9);
+      background: linear-gradient(
+        135deg,
+        var(--accent-gold),
+        var(--accent-strong)
+      );
+      border-color: rgba(255, 255, 255, 0.7);
+    }
+
+    /* UPGRADES COLUMN */
+
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 12px;
+    }
+
+    .prestige-pill {
+      font-size: 0.8rem;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: rgba(9, 13, 32, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-soft);
+      backdrop-filter: blur(14px);
+    }
+
+    .prestige-pill strong {
+      color: var(--accent-gold);
+      font-weight: 600;
+    }
+
+    .prestige-pill small {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .prestige-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 30% 25%, #fff7d6, #ffc857);
+      box-shadow: 0 0 10px rgba(255, 200, 87, 0.9);
+    }
+
+    .upgrades-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      max-height: 430px;
+    }
+
+    .upgrades-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .upgrades-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .upgrades-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+    }
+
+    .upgrade-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1.75fr) auto;
+      gap: 10px;
+      align-items: center;
+      background: radial-gradient(circle at top left, #141a38, #050814);
+      border-radius: 12px;
+      padding: 9px 10px 9px 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+    .upgrade-row.disabled {
+      opacity: 0.6;
+    }
+
+    .upgrade-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .upgrade-title {
+      font-size: 0.9rem;
+      font-weight: 550;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .upgrade-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 2px 6px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .upgrade-desc {
+      font-size: 0.82rem;
+      color: var(--text-soft);
+    }
+
+    .upgrade-meta {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 1px;
+    }
+
+    .upgrade-meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .upgrade-meta strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .upgrade-level {
+      font-size: 0.8rem;
+      color: var(--accent);
+    }
+
+    .upgrade-cost-badge {
+      font-size: 0.8rem;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--accent-gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-upgrade {
+      padding-inline: 12px;
+      font-size: 0.83rem;
+      border-radius: 999px;
+      min-width: 90px;
+      justify-content: space-between;
+    }
+
+    .btn-upgrade span {
+      font-weight: 550;
+    }
+
+    .btn-upgrade small {
+      font-size: 0.72rem;
+      color: var(--text-soft);
+    }
+
+    .btn-upgrade.affordable {
+      background: linear-gradient(
+        135deg,
+        rgba(91, 141, 255, 0.95),
+        rgba(155, 107, 255, 0.98)
+      );
+      border-color: rgba(255, 255, 255, 0.4);
+      box-shadow: 0 12px 25px rgba(91, 141, 255, 0.6);
+    }
+
+    .btn-upgrade:not(.affordable) {
+      background: rgba(9, 13, 32, 0.9);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: var(--text-soft);
+    }
+
+    .prestige-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 3px;
+    }
+
+    .prestige-info {
+      font-size: 0.78rem;
+      color: var(--text-soft);
+    }
+
+    .prestige-info strong {
+      color: var(--accent-gold);
+    }
+
+    .btn.btn-danger {
+      border-color: rgba(255, 76, 106, 0.7);
+      color: var(--danger);
+    }
+
+    .btn.btn-danger:hover:not(:disabled) {
+      border-color: rgba(255, 76, 106, 1);
+      background: rgba(58, 8, 20, 0.9);
+    }
+
+    .btn-small {
+      padding: 6px 9px;
+      font-size: 0.78rem;
+    }
+
+    /* FLOATING BACKGROUND ORBS */
+
+    .bg-orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(50px);
+      opacity: 0.4;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .bg-orb.one {
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle at 30% 30%, #ffc857, #ff4c6a);
+      top: -60px;
+      right: 10%;
+      opacity: 0.16;
+    }
+
+    .bg-orb.two {
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(circle at 30% 30%, #5b8dff, #9b6bff);
+      bottom: -100px;
+      left: 5%;
+      opacity: 0.2;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-orb one"></div>
+  <div class="bg-orb two"></div>
+
+  <div class="app-shell">
+    <!-- LEFT: MAIN PANEL -->
+    <div class="card main-panel">
+      <!-- Top stats -->
+      <div class="card-inner">
+        <div class="top-stats">
+          <div class="brain-points">
+            <div class="brain-points-label">Current stimulation</div>
+            <div class="brain-points-main">
+              <span id="pointsDisplay">0</span> SP
+            </div>
+          </div>
+          <div class="top-metrics">
+            <div class="badge-pill">
+              <div class="badge-dot"></div>
+              <span><strong id="ppsDisplay">0</strong> / s</span>
+            </div>
+            <div class="badge-pill">
+              <div class="badge-dot green"></div>
+              <span>x<strong id="globalMultiplierDisplay">1.00</strong> flow</span>
+            </div>
+            <div class="badge-pill">
+              <div class="badge-dot gold"></div>
+              <span>Prestige: <strong id="prestigePointsDisplay">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="progress-row" style="margin-top: 10px;">
+          <div class="progress-track">
+            <div class="progress-fill" id="comboFill"></div>
+          </div>
+          <div class="progress-label">
+            Combo <strong id="comboDisplay">x1.00</strong>
+          </div>
+          <div class="combo-label" id="comboStateText">Calm</div>
+        </div>
+      </div>
+
+      <!-- Click area -->
+      <div class="card click-area-card">
+        <div class="card-inner">
+          <div class="click-layout">
+            <div class="click-orb-wrap">
+              <div class="click-orb" id="clickOrb">
+                <div class="click-orb-inner">
+                  <div class="click-orb-ring"></div>
+                  <div class="click-orb-labels">
+                    <div class="click-orb-text-top">Tap to stimulate</div>
+                    <div class="click-orb-value">
+                      +<span id="perClickDisplay">1</span>
+                      <small>per tap</small>
+                    </div>
+                    <div class="click-orb-bottom">
+                      Total taps: <span id="totalClicksDisplay">0</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="particleContainer"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="focus-panel">
+                <div class="focus-description">
+                  Every tap pours raw sensory input into your simulated brain.
+                  Stack upgrades, ride the combo, then unleash <strong>Focus Mode</strong> to detonate your short-term dopamine.
+                </div>
+                <div class="mini-metrics">
+                  <div class="mini-metric">
+                    <div class="mini-metric-label">Session stats</div>
+                    <div class="mini-metric-value">
+                      <span id="sessionStatsClicks">0 taps</span>
+                      <small id="sessionStatsBestCombo">Best combo x1.00</small>
+                    </div>
+                  </div>
+                  <div class="mini-metric">
+                    <div class="mini-metric-label">Lifetime</div>
+                    <div class="mini-metric-value">
+                      <span id="lifetimePointsDisplay">0 SP</span>
+                      <small id="lifetimeClicksDisplay">0 taps</small>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="margin-top: 6px;">
+                  <div class="focus-meta">
+                    <span>Focus Mode multiplies your <strong>base tap</strong> and <strong>auto</strong> gains for a short burst.</span>
+                  </div>
+                  <div class="btn-pill-group" style="margin-top: 6px;">
+                    <button class="btn btn-primary" id="focusButton">
+                      <span>Enter Focus Mode</span>
+                      <span class="focus-btn-badge" id="focusStatusBadge">Ready</span>
+                    </button>
+                    <button class="btn btn-ghost btn-small" id="toggleSoundsButton">
+                      <span id="soundStatusText">Sound: Off</span>
+                    </button>
+                  </div>
+                  <div class="focus-meta" style="margin-top: 4px;">
+                    <span id="focusDetailsText">x3 boost • lasts 8s • cooldown 40s</span>
+                    <span id="focusTimerText"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom subtle helper -->
+      <div class="card-inner" style="padding-top: 2px;">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.78rem;
+            color: var(--text-soft);
+          "
+        >
+          <div>
+            Tip: Rush an autoclicker first, then stack multipliers. Prestige once your early-game feels sluggish.
+          </div>
+          <button class="btn btn-quiet btn-small" id="hardResetButton">
+            Hard reset
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: UPGRADES & PRESTIGE -->
+    <div class="sidebar">
+      <div class="card">
+        <div class="card-inner">
+          <div class="card-header">
+            <div class="card-title">Neural upgrades</div>
+            <div class="card-subtitle">
+              Each upgrade rewires your simulated reward circuitry.
+            </div>
+          </div>
+
+          <div class="prestige-pill">
+            <div class="prestige-dot"></div>
+            <span>Permanent bonus: <strong id="prestigeBonusDisplay">+0%</strong></span>
+            <small>rewired neurons</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <div class="upgrades-list" id="upgradesList">
+            <!-- Upgrades inserted here -->
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-inner">
+          <div class="prestige-footer">
+            <div class="prestige-info">
+              Rewire your brain to reset progress and gain <strong>permanent flow</strong> based on lifetime stimulation.
+            </div>
+            <button class="btn btn-danger btn-small" id="prestigeButton" disabled>
+              Rewire brain
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --------- CORE STATE ---------
+    const state = {
+      points: 0,
+      totalPointsEarned: 0,
+      lifetimePoints: 0,
+      perClickBase: 1,
+      perSecondBase: 0,
+      globalMultiplier: 1,
+      prestigePoints: 0,
+      prestigeMultiplierBonus: 0, // added to global multiplier
+      totalClicks: 0,
+      sessionClicks: 0,
+      bestCombo: 1,
+      combo: 1,
+      comboProgress: 0,
+      comboDecayRate: 0.3,
+      comboGainPerClick: 0.12,
+      comboMax: 5,
+      focus: {
+        active: false,
+        multiplier: 3,
+        duration: 8,
+        cooldown: 40,
+        remaining: 0,
+        cooldownRemaining: 0,
+      },
+      settings: {
+        soundsOn: false,
+      },
+      upgrades: {},
+      lastUpdate: performance.now(),
+    };
+
+    // ----- UPGRADE DEFINITIONS -----
+    const UPGRADE_DEFS = [
+      {
+        id: "click_power",
+        name: "Thumb Endurance Training",
+        tag: "Tap power",
+        desc: "+1 base SP per tap.",
+        baseCost: 15,
+        costScale: 1.18,
+        effect: (level) => ({ perClickBase: 1 * level }),
+        section: "core",
+        maxLevel: Infinity,
+      },
+      {
+        id: "click_power_mult",
+        name: "Precision Tapping",
+        tag: "Tap power",
+        desc: "+20% tap value.",
+        baseCost: 80,
+        costScale: 1.24,
+        effect: (level) => ({ perClickMultiplier: 0.2 * level }),
+        section: "core",
+        maxLevel: Infinity,
+      },
+      {
+        id: "autoclicker",
+        name: "Background Scrolling",
+        tag: "Passive",
+        desc: "+1 SP/s from passive stimulation.",
+        baseCost: 50,
+        costScale: 1.2,
+        effect: (level) => ({ perSecondBase: 1 * level }),
+        section: "passive",
+        maxLevel: Infinity,
+      },
+      {
+        id: "autoclicker_mult",
+        name: "Algorithmic Optimisation",
+        tag: "Passive",
+        desc: "+20% to all passive SP/s.",
+        baseCost: 180,
+        costScale: 1.24,
+        effect: (level) => ({ perSecondMultiplier: 0.2 * level }),
+        section: "passive",
+        maxLevel: Infinity,
+      },
+      {
+        id: "combo_boost",
+        name: "Rhythmic Focus",
+        tag: "Combo",
+        desc: "Combo fills faster per tap.",
+        baseCost: 120,
+        costScale: 1.25,
+        effect: (level) => ({ comboGainPerClick: 0.04 * level }),
+        section: "combo",
+        maxLevel: 15,
+      },
+      {
+        id: "combo_cap",
+        name: "Elastic Streaks",
+        tag: "Combo",
+        desc: "Raises max combo cap.",
+        baseCost: 240,
+        costScale: 1.3,
+        effect: (level) => ({ comboMax: 0.3 * level }),
+        section: "combo",
+        maxLevel: 10,
+      },
+      {
+        id: "focus_strength",
+        name: "Tunnel Vision",
+        tag: "Focus",
+        desc: "Focus Mode multiplier +0.5.",
+        baseCost: 220,
+        costScale: 1.28,
+        effect: (level) => ({ focusMultiplier: 0.5 * level }),
+        section: "focus",
+        maxLevel: 10,
+      },
+      {
+        id: "focus_duration",
+        name: "Time Dilation",
+        tag: "Focus",
+        desc: "Focus Mode lasts longer.",
+        baseCost: 260,
+        costScale: 1.28,
+        effect: (level) => ({ focusDuration: 1 * level }),
+        section: "focus",
+        maxLevel: 12,
+      },
+      {
+        id: "global_mult",
+        name: "Neural Overclocking",
+        tag: "Global",
+        desc: "+10% to all SP gains.",
+        baseCost: 350,
+        costScale: 1.3,
+        effect: (level) => ({ globalMultiplier: 0.1 * level }),
+        section: "global",
+        maxLevel: Infinity,
+      },
+    ];
+
+    // --------- DOM ELEMENTS ---------
+    const el = {
+      pointsDisplay: document.getElementById("pointsDisplay"),
+      perClickDisplay: document.getElementById("perClickDisplay"),
+      ppsDisplay: document.getElementById("ppsDisplay"),
+      globalMultiplierDisplay: document.getElementById(
+        "globalMultiplierDisplay"
+      ),
+      prestigePointsDisplay: document.getElementById("prestigePointsDisplay"),
+      prestigeBonusDisplay: document.getElementById("prestigeBonusDisplay"),
+      totalClicksDisplay: document.getElementById("totalClicksDisplay"),
+      lifetimePointsDisplay: document.getElementById("lifetimePointsDisplay"),
+      lifetimeClicksDisplay: document.getElementById("lifetimeClicksDisplay"),
+      sessionStatsClicks: document.getElementById("sessionStatsClicks"),
+      sessionStatsBestCombo: document.getElementById("sessionStatsBestCombo"),
+      comboFill: document.getElementById("comboFill"),
+      comboDisplay: document.getElementById("comboDisplay"),
+      comboStateText: document.getElementById("comboStateText"),
+      clickOrb: document.getElementById("clickOrb"),
+      particleContainer: document.getElementById("particleContainer"),
+      focusButton: document.getElementById("focusButton"),
+      focusStatusBadge: document.getElementById("focusStatusBadge"),
+      focusDetailsText: document.getElementById("focusDetailsText"),
+      focusTimerText: document.getElementById("focusTimerText"),
+      toggleSoundsButton: document.getElementById("toggleSoundsButton"),
+      soundStatusText: document.getElementById("soundStatusText"),
+      upgradesList: document.getElementById("upgradesList"),
+      prestigeButton: document.getElementById("prestigeButton"),
+      hardResetButton: document.getElementById("hardResetButton"),
+    };
+
+    // --------- UTILITIES ---------
+    function formatNumber(value) {
+      if (value < 1000) return value.toFixed(0);
+      const units = ["K", "M", "B", "T", "Q"];
+      let unitIndex = -1;
+      let num = value;
+      while (num >= 1000 && unitIndex < units.length - 1) {
+        num /= 1000;
+        unitIndex++;
+      }
+      return num.toFixed(num >= 100 ? 0 : 2) + units[unitIndex];
+    }
+
+    function formatDecimal(value, decimals = 2) {
+      return value.toFixed(decimals);
+    }
+
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    // --------- SAVE / LOAD ---------
+    const SAVE_KEY = "stimulationClickerSave_v1";
+
+    function saveGame() {
+      const saveData = {
+        ...state,
+        lastUpdate: undefined,
+      };
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        // Shallow merge to avoid missing fields from old saves
+        Object.assign(state, data);
+      } catch (e) {
+        console.warn("Save data could not be loaded.");
+      }
+    }
+
+    // --------- UPGRADE LOGIC ---------
+    function getUpgradeLevel(id) {
+      return state.upgrades[id] || 0;
+    }
+
+    function getUpgradeCost(def, level) {
+      return Math.floor(def.baseCost * Math.pow(def.costScale, level));
+    }
+
+    function computeDerivedStats() {
+      let perClickBase = 1;
+      let perClickMultMod = 0;
+      let perSecondBase = 0;
+      let perSecondMultMod = 0;
+      let comboGainPerClick = state.comboGainPerClick;
+      let comboMax = state.comboMax;
+      let focusMultiplier = state.focus.multiplier;
+      let focusDuration = state.focus.duration;
+      let globalMultMod = 0;
+
+      for (const def of UPGRADE_DEFS) {
+        const level = getUpgradeLevel(def.id);
+        if (level <= 0) continue;
+        const eff = def.effect(level);
+        if (eff.perClickBase) perClickBase += eff.perClickBase;
+        if (eff.perClickMultiplier) perClickMultMod += eff.perClickMultiplier;
+        if (eff.perSecondBase) perSecondBase += eff.perSecondBase;
+        if (eff.perSecondMultiplier) perSecondMultMod += eff.perSecondMultiplier;
+        if (eff.comboGainPerClick)
+          comboGainPerClick =
+            state.comboGainPerClick + eff.comboGainPerClick;
+        if (eff.comboMax) comboMax = state.comboMax + eff.comboMax;
+        if (eff.focusMultiplier)
+          focusMultiplier = state.focus.multiplier + eff.focusMultiplier;
+        if (eff.focusDuration)
+          focusDuration = state.focus.duration + eff.focusDuration;
+        if (eff.globalMultiplier) globalMultMod += eff.globalMultiplier;
+      }
+
+      state.perClickBase = perClickBase;
+      state.perSecondBase = perSecondBase;
+      state.comboGainPerClick = comboGainPerClick;
+      state.comboMax = 5 + comboMax; // base 5
+      state.focus.multiplier = 3 + (focusMultiplier - 3);
+      state.focus.duration = 8 + (focusDuration - 8);
+      state.globalMultiplier =
+        1 + globalMultMod + state.prestigeMultiplierBonus;
+    }
+
+    function getEffectivePerClick() {
+      let value = state.perClickBase;
+      value *= state.combo;
+      value *= state.globalMultiplier;
+      if (state.focus.active) value *= state.focus.multiplier;
+      return value;
+    }
+
+    function getEffectivePerSecond() {
+      let value = state.perSecondBase;
+      value *= 1 + (getUpgradeLevel("autoclicker_mult") * 0.2 || 0);
+      value *= state.globalMultiplier;
+      if (state.focus.active) value *= state.focus.multiplier;
+      return value;
+    }
+
+    function rebuildUpgradeList() {
+      el.upgradesList.innerHTML = "";
+
+      const sorted = UPGRADE_DEFS.slice().sort((a, b) => {
+        const order = ["core", "passive", "combo", "focus", "global"];
+        return order.indexOf(a.section) - order.indexOf(b.section);
+      });
+
+      for (const def of sorted) {
+        const row = document.createElement("div");
+        row.className = "upgrade-row";
+        row.dataset.id = def.id;
+
+        const main = document.createElement("div");
+        main.className = "upgrade-main";
+
+        const title = document.createElement("div");
+        title.className = "upgrade-title";
+        title.innerHTML = `
+          <span>${def.name}</span>
+          <span class="upgrade-tag">${def.tag}</span>
+          <span class="upgrade-level" id="level-${def.id}">Lv. 0</span>
+        `;
+        main.appendChild(title);
+
+        const desc = document.createElement("div");
+        desc.className = "upgrade-desc";
+        desc.textContent = def.desc;
+        main.appendChild(desc);
+
+        const meta = document.createElement("div");
+        meta.className = "upgrade-meta";
+        meta.innerHTML = `
+          <span><strong>Cost</strong> <span class="upgrade-cost" id="cost-${def.id}">0</span> SP</span>
+          <span class="upgrade-cost-badge">
+            Next bonus
+            <span id="preview-${def.id}"></span>
+          </span>
+        `;
+        main.appendChild(meta);
+
+        const button = document.createElement("button");
+        button.className = "btn btn-upgrade";
+        button.id = "btn-" + def.id;
+        button.innerHTML = `
+          <span>Upgrade</span>
+          <small id="btn-label-${def.id}"></small>
+        `;
+        row.appendChild(main);
+        row.appendChild(button);
+        el.upgradesList.appendChild(row);
+
+        button.addEventListener("click", () => purchaseUpgrade(def.id));
+      }
+    }
+
+    function updateUpgradeRow(def) {
+      const level = getUpgradeLevel(def.id);
+      const cost = getUpgradeCost(def, level);
+      const levelEl = document.getElementById("level-" + def.id);
+      const costEl = document.getElementById("cost-" + def.id);
+      const previewEl = document.getElementById("preview-" + def.id);
+      const btn = document.getElementById("btn-" + def.id);
+      const btnLabel = document.getElementById("btn-label-" + def.id);
+      const row = btn.parentElement;
+
+      if (!levelEl) return;
+
+      levelEl.textContent =
+        def.maxLevel === Infinity ? `Lv. ${level}` : `Lv. ${level}/${def.maxLevel}`;
+      costEl.textContent = formatNumber(cost);
+
+      // Preview: small text based on effect type
+      let preview = "";
+      if (def.id === "click_power") preview = "+1 tap";
+      else if (def.id === "click_power_mult") preview = "+20% tap";
+      else if (def.id === "autoclicker") preview = "+1 SP/s";
+      else if (def.id === "autoclicker_mult") preview = "+20% SP/s";
+      else if (def.id === "combo_boost") preview = "Fills faster";
+      else if (def.id === "combo_cap") preview = "Higher cap";
+      else if (def.id === "focus_strength") preview = "+0.5 Focus";
+      else if (def.id === "focus_duration") preview = "+1s Focus";
+      else if (def.id === "global_mult") preview = "+10% global";
+      previewEl.textContent = preview;
+
+      const affordable = state.points >= cost;
+      btn.classList.toggle("affordable", affordable);
+      btn.disabled = !affordable;
+
+      btnLabel.textContent = affordable ? "Ready" : "Need " + formatNumber(cost);
+
+      const atMax = level >= def.maxLevel;
+      if (atMax) {
+        row.classList.add("disabled");
+        btn.disabled = true;
+        btnLabel.textContent = "Maxed";
+      }
+    }
+
+    function purchaseUpgrade(id) {
+      const def = UPGRADE_DEFS.find((u) => u.id === id);
+      if (!def) return;
+      const level = getUpgradeLevel(id);
+      if (level >= def.maxLevel) return;
+      const cost = getUpgradeCost(def, level);
+      if (state.points < cost) return;
+
+      state.points -= cost;
+      state.upgrades[id] = level + 1;
+      computeDerivedStats();
+      updateUpgradeRow(def);
+      updateAllUI();
+      clickSoundPurchase();
+    }
+
+    // --------- COMBO & FOCUS ---------
+    function handleClick() {
+      const gain = getEffectivePerClick();
+      state.points += gain;
+      state.totalPointsEarned += gain;
+      state.lifetimePoints += gain;
+      state.totalClicks++;
+      state.sessionClicks++;
+      state.comboProgress += state.comboGainPerClick;
+      state.comboProgress = clamp(state.comboProgress, 0, 1);
+
+      const comboRange = state.comboMax - 1;
+      state.combo = 1 + comboRange * state.comboProgress;
+      state.bestCombo = Math.max(state.bestCombo, state.combo);
+
+      spawnClickParticle("+" + formatNumber(gain));
+      orbPulse();
+      clickSoundTap();
+
+      updateAllUI();
+      updateUpgradeUIState();
+    }
+
+    function updateCombo(dt) {
+      // decay combo progress if not clicking
+      const decay = state.comboDecayRate * dt;
+      state.comboProgress = clamp(state.comboProgress - decay, 0, 1);
+      const comboRange = state.comboMax - 1;
+      state.combo = 1 + comboRange * state.comboProgress;
+      if (state.combo < 1.01 && state.comboProgress === 0) state.combo = 1;
+    }
+
+    function getComboStateLabel() {
+      const c = state.combo;
+      if (c < 1.5) return "Calm";
+      if (c < 2.5) return "Warming up";
+      if (c < 3.5) return "In the zone";
+      if (c < 4.5) return "Hyperfocus";
+      return "Obliterated";
+    }
+
+    function updateFocus(dt) {
+      if (state.focus.active) {
+        state.focus.remaining -= dt;
+        if (state.focus.remaining <= 0) {
+          state.focus.active = false;
+          state.focus.remaining = 0;
+          state.focus.cooldownRemaining = state.focus.cooldown;
+        }
+      } else if (state.focus.cooldownRemaining > 0) {
+        state.focus.cooldownRemaining = Math.max(
+          0,
+          state.focus.cooldownRemaining - dt
+        );
+      }
+    }
+
+    function triggerFocus() {
+      if (state.focus.active || state.focus.cooldownRemaining > 0) return;
+      state.focus.active = true;
+      state.focus.remaining = state.focus.duration;
+      clickSoundFocus();
+      updateAllUI();
+    }
+
+    // --------- PARTICLES & ANIMATION ---------
+    function spawnClickParticle(text) {
+      const elParticle = document.createElement("div");
+      elParticle.className = "click-particle";
+      elParticle.textContent = text;
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 40 + Math.random() * 20;
+      const x = 50 + Math.cos(angle) * radius;
+      const y = 50 + Math.sin(angle) * radius;
+      elParticle.style.left = x + "%";
+      elParticle.style.top = y + "%";
+
+      el.particleContainer.appendChild(elParticle);
+
+      // force reflow
+      void elParticle.offsetWidth;
+      elParticle.classList.add("pop");
+
+      setTimeout(() => {
+        elParticle.remove();
+      }, 600);
+    }
+
+    let orbPulseTimeout;
+    function orbPulse() {
+      el.clickOrb.classList.remove("pulse");
+      void el.clickOrb.offsetWidth;
+      el.clickOrb.classList.add("pulse");
+
+      clearTimeout(orbPulseTimeout);
+      orbPulseTimeout = setTimeout(
+        () => el.clickOrb.classList.remove("pulse"),
+        200
+      );
+    }
+
+    // --------- SOUND (very lightweight + optional) ---------
+    function playBeep(freq, duration, volume = 0.2) {
+      if (!state.settings.soundsOn) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = volume;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function clickSoundTap() {
+      playBeep(260 + Math.random() * 60, 0.04, 0.13);
+    }
+
+    function clickSoundPurchase() {
+      playBeep(520, 0.09, 0.2);
+    }
+
+    function clickSoundFocus() {
+      playBeep(820, 0.18, 0.22);
+    }
+
+    // --------- UI UPDATE ---------
+    function updateAllUI() {
+      el.pointsDisplay.textContent = formatNumber(state.points);
+      el.perClickDisplay.textContent = formatNumber(getEffectivePerClick());
+      const pps = getEffectivePerSecond();
+      el.ppsDisplay.textContent = formatDecimal(pps, pps >= 10 ? 1 : 2);
+      el.globalMultiplierDisplay.textContent = formatDecimal(
+        state.globalMultiplier,
+        2
+      );
+      el.prestigePointsDisplay.textContent = state.prestigePoints;
+      el.prestigeBonusDisplay.textContent = "+" + Math.round(
+        state.prestigeMultiplierBonus * 100
+      ) + "%";
+      el.totalClicksDisplay.textContent = formatNumber(state.totalClicks);
+      el.lifetimePointsDisplay.textContent =
+        formatNumber(state.lifetimePoints) + " SP";
+      el.lifetimeClicksDisplay.textContent =
+        formatNumber(state.totalClicks) + " taps";
+      el.sessionStatsClicks.textContent =
+        formatNumber(state.sessionClicks) + " taps";
+      el.sessionStatsBestCombo.textContent =
+        "Best combo x" + formatDecimal(state.bestCombo, 2);
+
+      // combo bar
+      el.comboFill.style.width = (state.comboProgress * 100).toFixed(1) + "%";
+      el.comboDisplay.textContent = "x" + formatDecimal(state.combo, 2);
+      el.comboStateText.textContent = getComboStateLabel();
+
+      // Focus UI
+      const focusReady =
+        !state.focus.active && state.focus.cooldownRemaining <= 0;
+      el.focusButton.disabled = !focusReady;
+      el.focusStatusBadge.textContent = focusReady
+        ? "Ready"
+        : state.focus.active
+        ? "Active"
+        : "Cooling";
+      el.focusButton.classList.toggle("focus-active", state.focus.active);
+      el.focusDetailsText.textContent =
+        "x" +
+        formatDecimal(state.focus.multiplier, 1) +
+        " boost • lasts " +
+        state.focus.duration.toFixed(0) +
+        "s • cooldown " +
+        state.focus.cooldown.toFixed(0) +
+        "s";
+
+      if (state.focus.active) {
+        el.focusTimerText.textContent =
+          "Burst remaining: " + state.focus.remaining.toFixed(1) + "s";
+      } else if (state.focus.cooldownRemaining > 0) {
+        el.focusTimerText.textContent =
+          "Ready in " + state.focus.cooldownRemaining.toFixed(1) + "s";
+      } else {
+        el.focusTimerText.textContent = "";
+      }
+
+      // Sound toggle
+      el.soundStatusText.textContent =
+        "Sound: " + (state.settings.soundsOn ? "On" : "Off");
+
+      // Prestige button availability
+      const prestigeAvailable = computePrestigeGain() >= 1;
+      el.prestigeButton.disabled = !prestigeAvailable;
+    }
+
+    function updateUpgradeUIState() {
+      for (const def of UPGRADE_DEFS) {
+        updateUpgradeRow(def);
+      }
+    }
+
+    // --------- PASSIVE TICK ---------
+    function tick(dt) {
+      // dt in seconds
+      const pps = getEffectivePerSecond();
+      const gain = pps * dt;
+      if (gain > 0) {
+        state.points += gain;
+        state.totalPointsEarned += gain;
+        state.lifetimePoints += gain;
+      }
+      updateCombo(dt);
+      updateFocus(dt);
+      updateAllUI();
+      updateUpgradeUIState();
+    }
+
+    // --------- PRESTIGE ---------
+    function computePrestigeGain() {
+      // simple formula: sqrt(lifetimePoints / 8000)
+      const base = Math.sqrt(state.lifetimePoints / 8000);
+      return Math.floor(base);
+    }
+
+    function doPrestige() {
+      const gain = computePrestigeGain();
+      if (gain <= 0) return;
+      if (
+        !confirm(
+          `Rewire your simulated brain for ${gain} prestige point${
+            gain === 1 ? "" : "s"
+          }? This resets your SP, upgrades and combo, but prestige gives a permanent global boost.`
+        )
+      )
+        return;
+
+      state.prestigePoints += gain;
+      state.prestigeMultiplierBonus =
+        state.prestigePoints * 0.08; // 8% global per point
+
+      // Reset main stats, but keep lifetime
+      state.points = 0;
+      state.perClickBase = 1;
+      state.perSecondBase = 0;
+      state.globalMultiplier = 1 + state.prestigeMultiplierBonus;
+      state.totalPointsEarned = 0;
+      state.totalClicks = 0;
+      state.sessionClicks = 0;
+      state.combo = 1;
+      state.comboProgress = 0;
+      state.bestCombo = 1;
+      state.upgrades = {};
+      state.focus.active = false;
+      state.focus.remaining = 0;
+      state.focus.cooldownRemaining = 0;
+
+      computeDerivedStats();
+      rebuildUpgradeList();
+      updateUpgradeUIState();
+      updateAllUI();
+      saveGame();
+    }
+
+    // --------- EVENT LISTENERS ---------
+    el.clickOrb.addEventListener("click", () => {
+      handleClick();
+      saveGame();
+    });
+
+    el.focusButton.addEventListener("click", () => {
+      triggerFocus();
+      saveGame();
+    });
+
+    el.toggleSoundsButton.addEventListener("click", () => {
+      state.settings.soundsOn = !state.settings.soundsOn;
+      updateAllUI();
+      saveGame();
+    });
+
+    el.prestigeButton.addEventListener("click", () => {
+      doPrestige();
+    });
+
+    el.hardResetButton.addEventListener("click", () => {
+      const sure = confirm(
+        "Hard reset everything? This will erase all progress including prestige."
+      );
+      if (!sure) return;
+      localStorage.removeItem(SAVE_KEY);
+      window.location.reload();
+    });
+
+    // --------- MAIN LOOP ---------
+    function gameLoop(now) {
+      const dtMs = now - state.lastUpdate;
+      state.lastUpdate = now;
+      const dt = dtMs / 1000;
+      tick(dt);
+      requestAnimationFrame(gameLoop);
+    }
+
+    // --------- INIT ---------
+    function init() {
+      loadGame();
+      computeDerivedStats();
+      rebuildUpgradeList();
+      updateUpgradeUIState();
+      updateAllUI();
+      state.lastUpdate = performance.now();
+      requestAnimationFrame(gameLoop);
+
+      // Autosave every 10s
+      setInterval(saveGame, 10000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
